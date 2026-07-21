@@ -388,6 +388,18 @@ const RAW_CONFIGS: TokenExtractionConfig[] = [
     "Log in to Z.ai at chat.z.ai. The session token will be extracted.",
     { cookieDomain: ".z.ai" }
   ),
+
+  // ── ZenMux Free ─────────────────────────────────────────────
+  config(
+    "zenmux-free",
+    "ZenMux Free (Web)",
+    "https://zenmux.ai/",
+    "https://zenmux.ai",
+    [{ type: "cookie", name: "ctoken", domain: ".zenmux.ai" }],
+    "Log in to ZenMux at zenmux.ai. Export all cookies using EditThisCookie or Cookie-Editor browser extension " +
+      "and paste the full Cookie header string as the credential. The ctoken is required for all API requests.",
+    { cookieDomain: ".zenmux.ai" }
+  ),
 ];
 
 // ─── Registry ───────────────────────────────────────────────────────────────

@@ -4,6 +4,9 @@ import AgentBridgePageClient from "./AgentBridgePageClient";
 import type { AgentBridgePageData } from "./AgentBridgePageClient";
 import { normalizeAgentBridgeState } from "./normalizeState";
 
+// Must render at runtime (fetch /api/tools/agent-bridge/state needs live server)
+export const dynamic = "force-dynamic";
+
 /**
  * AgentBridge page — Server Component entry point.
  * Fetches initial state from the backend API and passes to client orchestrator.

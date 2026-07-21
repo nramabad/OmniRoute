@@ -1,0 +1,55 @@
+# ── OmniRoute Docker image (Node.js runtime) ───────────────────────────────
+# Build strategy:
+#   Host builds Next.js standalone output (more RAM for webpack/Turbopack).
+#   Dockerfile just wraps it in a minimal Node Alpine image.
+#
+# Usage:
+#   npm run build                              # produces .build/next/standalone/
+#   podman build -f Dockerfile.bun \
+#     --build-context standalone=.build/next/standalone \
+#     -t omniroute:latest .
+#
+# Deployment targets:
+#   podman  → arm64 on GL-MT6000 OpenWrt router (or any platform)
+# ────────────────────────────────────────────────────────────────────────────
+
+FROM node:22-alpine AS runner
+
+LABEL org.opencontainers.image.title="omniroute" \
+  org.opencontainers.image.description="Unified AI proxy — route any LLM through one endpoint" \
+  org.opencontainers.image.url="https://omniroute.online" \
+  org.opencontainers.image.source="https://github.com/diegosouzapw/OmniRoute" \
+  org.opencontainers.image.licenses="MIT"
+
+ENV NODE_ENV=production
+ENV PORT=20128
+ENV HOSTNAME=0.0.0.0
+ENV OMNIROUTE_MEMORY_MB=1024
+ENV DATA_DIR=/app/data
+ENV OMNIROUTE_MIGRATIONS_DIR=/app/migrations
+
+RUN mkdir -p /app/data
+
+# Copy pre-built standalone output from host build context
+COPY --from=standalone . /app
+
+WORKDIR /app
+
+# Install build tools for better-sqlite3 native compilation
+RUN apk add --no-cache python3 make g++
+
+# Rebuild better-sqlite3 native binding for the target platform
+RUN cd node_modules/better-sqlite3 \
+  && node /usr/local/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js rebuild \
+  && node -e "require('better-sqlite3')(':memory:').close()"
+
+# Permissions
+RUN chown -R 1000:1000 /app
+USER 1000
+
+EXPOSE 20128
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD ["node", "healthcheck.mjs"]
+
+CMD ["node", "dev/run-standalone.mjs"]

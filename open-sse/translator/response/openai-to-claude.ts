@@ -4,6 +4,15 @@ import { CLAUDE_OAUTH_TOOL_PREFIX } from "../request/openai-to-claude.ts";
 import { hasToolCallShim, applyToolCallShimToBuffer } from "../helpers/toolCallShim.ts";
 import { appendToolCallArgumentDelta } from "../../utils/toolCallArguments.ts";
 import { isAbortFinishReason } from "../../utils/finishReason.ts";
+import { REVERSE_MAP } from "../../services/claudeCodeToolRemapper.ts";
+
+// Normalize tool name: known TitleCase names → lowercase for Claude Code compatibility.
+// Non-Anthropic models often respond with TitleCase (Bash, Read) but Claude Code defines
+// its built-in tools all-lowercase (bash, read). Leave unknown names unchanged to avoid
+// breaking MCP or custom tools that intentionally use mixed case.
+function normalizeToolName(name: string): string {
+  return REVERSE_MAP[name] ?? name;
+}
 
 // Helper: stop thinking block if started
 function stopThinkingBlock(state, results) {
@@ -173,7 +182,7 @@ export function openaiToClaudeResponse(chunk, state) {
 
         state.toolCalls.set(idx, {
           id: tc.id,
-          name: incomingName,
+          name: normalizeToolName(incomingName),
           blockIndex: state.nextBlockIndex++,
           // Shimmed tools buffer their raw args and emit a single corrected
           // input_json_delta at content_block_stop time (see finish handler).
@@ -188,7 +197,7 @@ export function openaiToClaudeResponse(chunk, state) {
         // Capture a late-arriving id or name (streamed after the initial chunk).
         if (tc.id && !toolInfo.id) toolInfo.id = tc.id;
         if (incomingName && !toolInfo.startEmitted && !toolInfo.name) {
-          toolInfo.name = incomingName;
+          toolInfo.name = normalizeToolName(incomingName);
           toolInfo.shimmed = hasToolCallShim(incomingName);
         }
 
